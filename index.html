@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>ล่ามจีน</title>
+<meta name="description" content="แอปแปลภาษาไทย ⇄ จีนด้วยเสียง สำหรับพี่เลี้ยงเด็ก พูดไทยแล้วแอปพูดจีนให้ ฟังจีนแล้วแปลเป็นไทย">
+<meta name="theme-color" content="#c8381f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ล่ามจีน">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=Prompt:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, plain, big — made for a nanny in her fifties holding a phone in one hand
+   IDEA: a two-sided interpreter card: her side in vermilion, the Chinese side in teal
+   PICTURE: the conversation itself, with two large talk buttons always under the thumb
+   COLOUR and TYPE: vermilion #c8381f + deep teal #0b6466 on white; Prompt + IBM Plex Sans Thai, system CJK
+   LAYOUT: red band, tabs, scrolling talk log, fixed composer; phrases tab with category chips */
+:root{
+  --bg:#ffffff;--ink:#16181b;--mute:#5a6069;--line:#e2e1dc;--soft:#f5f4f1;--card:#ffffff;
+  --me:#c8381f;--meDeep:#9f2a14;--meTint:#fdeee9;--them:#0b6466;--themDeep:#073f41;--themTint:#e3f2f1;
+  --warn:#fff3d1;--warnInk:#4d3b00;
+  --safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px);
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#111315;--ink:#eceef0;--mute:#a3a9b1;--line:#2c3036;--soft:#1a1d21;--card:#181b1f;
+    --me:#d9452b;--meDeep:#8f2512;--meTint:#2b1a16;--them:#17807f;--themDeep:#074244;--themTint:#11282a;
+    --warn:#3a3016;--warnInk:#f3e3b0}
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--soft);color:var(--ink);font:18px/1.5 "IBM Plex Sans Thai","Noto Sans Thai","Sukhumvit Set","Thonburi",system-ui,sans-serif;-webkit-text-size-adjust:100%;overflow:hidden}
+:lang(zh){font-family:"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block}
+
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;background:var(--bg)}
+.bar{background:var(--me);color:#fff;padding:calc(10px + var(--safeT)) 14px 12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:46px;height:46px;border-radius:15px;background:#fff;color:var(--me);display:grid;place-items:center;font:700 27px/1 "PingFang SC","Noto Sans SC","Noto Sans CJK SC",sans-serif;flex:none}
+h1{font:700 26px/1.1 Prompt,"IBM Plex Sans Thai",sans-serif;margin:0;letter-spacing:.2px}
+.bar p{margin:3px 0 0;font-size:14px;line-height:1.3;opacity:.95}
+.iconbtn{width:48px;height:48px;border-radius:15px;border:0;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;flex:none}
+.iconbtn svg{width:24px;height:24px}
+.banner{flex:none;background:var(--warn);color:var(--warnInk);padding:10px 16px;font-size:15px;line-height:1.45}
+.banner b{font-weight:700}
+
+.tabs{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.tabs button{min-height:46px;border-radius:13px;border:0;background:transparent;font-weight:600;font-size:17px;color:var(--mute)}
+.tabs button[aria-selected="true"]{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.log{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 12px 10px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:93%;border-radius:20px;padding:11px 15px 10px;background:var(--meTint);align-self:flex-end;border-bottom-right-radius:6px}
+.msg.them{align-self:flex-start;background:var(--themTint);border-bottom-right-radius:20px;border-bottom-left-radius:6px}
+.head{font-size:13px;font-weight:600;color:var(--me);line-height:1.3}
+.them .head{color:var(--them)}
+.orig{margin:3px 0 0;color:var(--mute);font-size:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.tr{margin:5px 0 0;font-size:25px;line-height:1.38;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.tr:lang(zh){font-size:28px}
+.tr.wait,.tr.err{font-size:17px;font-weight:500;color:var(--mute)}
+.tr.err{color:var(--me)}
+.py{display:block;margin:3px 0 0;color:var(--mute);font-size:15px;font-style:italic;line-height:1.4}
+.rd{display:block;margin:2px 0 0;font-size:16px;line-height:1.4}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.act{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:15px;font-weight:600;line-height:1.1}
+.act svg{width:18px;height:18px;flex:none}
+.act.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dots{display:inline-block;width:1.2em;text-align:left}
+.dots::after{content:"…";animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+
+.hello{margin:auto 0;padding:10px 4px 4px}
+.hello h2{font:700 24px/1.2 Prompt,"IBM Plex Sans Thai",sans-serif;margin:0 0 12px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.steps li{display:flex;gap:12px;align-items:flex-start;font-size:17px;line-height:1.5}
+.num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--bg);background:var(--ink)}
+.num.me{background:var(--me);color:#fff}.num.them{background:var(--them);color:#fff}
+.hello .acts{margin-top:16px}
+.tip{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:16px;line-height:1.5}
+
+.composer{flex:none;border-top:1px solid var(--line);background:var(--bg);padding:10px 12px calc(12px + var(--safeB))}
+.live{margin:0 0 8px;padding:10px 14px;border-radius:14px;background:var(--meTint);font-size:19px;line-height:1.45;min-height:48px;overflow-wrap:anywhere}
+.live.them{background:var(--themTint)}
+.live small{display:block;font-size:13px;color:var(--mute)}
+.typerow{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;display:block;resize:none;border:1.5px solid var(--line);border-radius:16px;padding:11px 14px;font-size:18px;line-height:1.4;background:var(--soft);min-height:52px;max-height:132px}
+.sendbtn{flex:none;min-width:78px;height:52px;border-radius:16px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px}
+.mics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.mic{position:relative;display:flex;align-items:center;gap:10px;min-height:80px;padding:10px 12px;border:0;border-radius:22px;color:#fff;text-align:left;background:var(--me);box-shadow:0 4px 0 var(--meDeep)}
+.mic.them{background:var(--them);box-shadow:0 4px 0 var(--themDeep)}
+.mic:active{transform:translateY(2px);box-shadow:0 2px 0 var(--meDeep)}
+.mic.them:active{box-shadow:0 2px 0 var(--themDeep)}
+.mi{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;flex:none}
+.mi svg{width:27px;height:27px}
+.mic b{display:block;font-size:19px;line-height:1.2}
+.mic small{display:block;font-size:13px;line-height:1.25;margin-top:3px;opacity:.95}
+.mic.on .mi{animation:pulse 1.1s ease-in-out infinite;background:rgba(255,255,255,.35)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}50%{box-shadow:0 0 0 11px rgba(255,255,255,0)}}
+
+.phead{flex:none;padding:10px 12px 10px;border-bottom:1px solid var(--line);display:grid;gap:10px;background:var(--bg)}
+.cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:16px;white-space:nowrap}
+.cats button[aria-selected="true"]{background:var(--them);border-color:var(--them);color:#fff}
+.cats .n{display:inline-block;min-width:22px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--me);color:#fff;font-size:13px;line-height:22px;text-align:center}
+input[type=search],input[type=email]{width:100%;height:50px;border-radius:14px;border:1.5px solid var(--line);padding:0 14px;font-size:17px;background:var(--soft)}
+.plist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 12px calc(18px + var(--safeB));display:grid;gap:10px;align-content:start}
+.card{border:1px solid var(--line);border-radius:18px;padding:4px 14px 12px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.say{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 0 0}
+.say .th{display:block;font-size:18px;font-weight:600;line-height:1.45}
+.say .zh{display:block;margin-top:2px;font-size:27px;line-height:1.35;font-weight:600;color:var(--them)}
+.card.listen .say .zh{color:var(--ink)}
+.say .mean{display:block;margin-top:6px;font-size:18px;font-weight:600;color:var(--them)}
+.card .acts{margin-top:8px}
+.empty{color:var(--mute);text-align:center;padding:28px 12px;margin:0;line-height:1.6}
+
+.stopv{position:fixed;right:14px;top:calc(140px + var(--safeT));z-index:40;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.stopv svg{width:18px;height:18px}
+.toast{position:fixed;left:50%;bottom:calc(210px + var(--safeB));transform:translateX(-50%);z-index:90;width:max-content;max-width:min(92vw,560px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:16px;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+body.ph .toast{bottom:calc(28px + var(--safeB))}
+
+.big{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(24px + var(--safeT)) 20px calc(24px + var(--safeB));text-align:center}
+.bigmain{margin:0;max-width:900px;font-size:clamp(40px,11vw,84px);line-height:1.22;font-weight:700;overflow-wrap:anywhere}
+.bigmain:lang(th){font-size:clamp(34px,9vw,66px)}
+.bigsub{margin:16px 0 0;font-size:clamp(19px,4.6vw,28px);color:var(--mute);font-style:italic}
+.bigsmall{margin:10px 0 0;font-size:18px;color:var(--mute)}
+.bigacts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:34px}
+.bigacts button{min-height:58px;padding:0 28px;border-radius:999px;font-weight:700;font-size:18px;border:0}
+#bigPlay{background:var(--them);color:#fff}
+#bigClose{background:var(--soft);border:1.5px solid var(--line)}
+
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheetin{width:100%;max-width:760px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-radius:22px 22px 0 0;padding:6px 16px calc(28px + var(--safeB))}
+.sheethead{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0 10px;background:var(--bg)}
+.sheethead h2{font:700 22px/1.2 Prompt,"IBM Plex Sans Thai",sans-serif;margin:0}
+.iconbtn.plain{background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}
+.sheet h3{font-size:15px;margin:22px 0 8px;color:var(--mute);font-weight:600}
+.sheet p{margin:6px 0;font-size:16px;line-height:1.55}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{min-height:50px;border-radius:13px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:6px 0;border-bottom:1px solid var(--line);font-size:17px}
+.sw{appearance:none;-webkit-appearance:none;flex:none;width:54px;height:32px;border-radius:999px;background:var(--line);position:relative;margin:0;transition:background .2s}
+.sw::before{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw:checked{background:var(--them)}
+.sw:checked::before{transform:translateX(22px)}
+.radio{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid var(--line);font-size:17px}
+.radio input{width:22px;height:22px;accent-color:var(--them);flex:none;margin:0}
+.wide{display:block;width:100%;min-height:54px;border-radius:14px;border:0;background:var(--them);color:#fff;font-weight:700;font-size:17px;margin:8px 0}
+.wide.line{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.wide.danger{background:var(--card);color:var(--me);border:1.5px solid var(--me)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.vstat{font-size:15px;color:var(--mute);min-height:1.5em}
+.vstat.bad{color:var(--me);font-weight:600}
+.vstat.good{color:var(--them);font-weight:600}
+details{border:1.5px solid var(--line);border-radius:14px;margin:8px 0;background:var(--card)}
+summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:22px;line-height:1;color:var(--mute)}
+details[open] summary::after{content:"–"}
+details .in{padding:0 16px 14px}
+details ol{margin:6px 0;padding-left:22px;font-size:16px;line-height:1.6}
+.small{font-size:14px!important;color:var(--mute)}
+@media (max-width:370px){h1{font-size:23px}.mic{gap:8px;padding:10px}.mi{width:42px;height:42px}.mic b{font-size:17px}.tr{font-size:23px}}
+@media (prefers-reduced-motion:reduce){.mic.on .mi{animation:none;box-shadow:0 0 0 4px rgba(255,255,255,.6)}.dots::after{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true" lang="zh">中</span>
+      <div><h1>ล่ามจีน</h1><p>พูดไทย ⇄ 说中文</p></div>
+    </div>
+    <button class="iconbtn" id="openSet" aria-label="ตั้งค่าและวิธีใช้">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+    </button>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+  <nav class="tabs" role="tablist" aria-label="หน้า">
+    <button role="tab" id="tabTalk" data-view="talk" aria-selected="true">คุย</button>
+    <button role="tab" id="tabPh" data-view="phrases" aria-selected="false">ประโยคสำเร็จรูป</button>
+  </nav>
+
+  <main class="view" id="talk">
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="composer">
+      <div class="live" id="live" hidden></div>
+      <div class="typerow">
+        <textarea id="inp" rows="1" enterkeyhint="send" autocomplete="off" placeholder="พิมพ์ไทย หรือ 中文 ก็ได้" aria-label="พิมพ์ข้อความที่จะแปล"></textarea>
+        <button class="sendbtn" id="send">แปล</button>
+      </div>
+      <div class="mics">
+        <button class="mic me" id="micMe" aria-pressed="false">
+          <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+          <span><b>ฉันพูดไทย</b><small>แตะแล้วพูด</small></span>
+        </button>
+        <button class="mic them" id="micThem" aria-pressed="false">
+          <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+          <span><b lang="zh">说中文</b><small>ให้คนจีนพูด</small></span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <main class="view" id="phrases" hidden>
+    <div class="phead">
+      <div class="cats" id="cats" role="tablist" aria-label="หมวดประโยค"></div>
+      <input type="search" id="q" placeholder="ค้นหา เช่น หิว, นอน, ไข้" aria-label="ค้นหาประโยค" autocomplete="off">
+    </div>
+    <div class="plist" id="plist"></div>
+  </main>
+</div>
+
+<template id="helloTpl">
+  <section class="hello">
+    <h2>เริ่มคุยได้เลย</h2>
+    <ol class="steps">
+      <li><span class="num me">1</span><span><b>แตะปุ่มแดง “ฉันพูดไทย”</b> แล้วพูด แอปจะแปลและพูดออกมาเป็นภาษาจีนให้</span></li>
+      <li><span class="num them">2</span><span><b>ให้คนจีนแตะปุ่มเขียว “说中文”</b> แล้วพูด แอปจะแปลเป็นไทยให้ทั้งอ่านและฟัง</span></li>
+      <li><span class="num">3</span><span><b>ประโยคที่ใช้บ่อยกับเด็ก</b> อยู่ในแท็บ “ประโยคสำเร็จรูป” แตะแล้วฟังได้ทันที ไม่ต้องใช้เน็ต</span></li>
+    </ol>
+    <div class="acts">
+      <button class="act" data-act="test">ทดสอบเสียง</button>
+      <button class="act" data-act="install" hidden>ติดตั้งไว้บนหน้าจอ</button>
+      <button class="act" data-act="help">วิธีใช้เพิ่มเติม</button>
+    </div>
+    <p class="tip" data-ios hidden>ติดตั้งบน iPhone: แตะปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรชี้ขึ้น) แล้วเลือก <b>“เพิ่มไปยังหน้าจอโฮม”</b></p>
+  </section>
+</template>
+
+<button class="stopv" id="stopv" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>หยุดเสียง</button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="big" id="big" hidden role="dialog" aria-modal="true" aria-label="ข้อความตัวใหญ่">
+  <p class="bigmain" id="bigMain"></p>
+  <p class="bigsub" id="bigSub"></p>
+  <p class="bigsmall" id="bigSmall"></p>
+  <div class="bigacts"><button id="bigPlay">ฟังอีกครั้ง</button><button id="bigClose">ปิด</button></div>
+</div>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sheetin">
+    <div class="sheethead">
+      <h2 id="setTitle">ตั้งค่า &amp; วิธีใช้</h2>
+      <button class="iconbtn plain" id="closeSet" aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+
+    <h3>ติดตั้งเป็นแอปบนมือถือ</h3>
+    <div id="installBox"></div>
+
+    <h3>เสียงพูด</h3>
+    <div class="seg" id="rates" role="group" aria-label="ความเร็วเสียง">
+      <button data-rate="0.9">ปกติ</button><button data-rate="0.72">ช้า</button><button data-rate="0.55">ช้ามาก</button>
+    </div>
+    <label class="row">พูดภาษาจีนออกเสียงทันทีหลังแปล<input type="checkbox" class="sw" id="autoZh"></label>
+    <label class="row">อ่านคำแปลภาษาไทยให้ฟังด้วย<input type="checkbox" class="sw" id="autoTh"></label>
+    <div class="two" style="margin-top:12px">
+      <button class="wide line" id="testZh">ทดสอบเสียงจีน</button>
+      <button class="wide line" id="testTh">ทดสอบเสียงไทย</button>
+    </div>
+    <p class="vstat" id="vstat"></p>
+
+    <h3>ภาษาจีนของอีกฝ่าย</h3>
+    <label class="radio"><input type="radio" name="zhv" value="cn"> จีนกลาง (简体中文) — จีนแผ่นดินใหญ่, สิงคโปร์</label>
+    <label class="radio"><input type="radio" name="zhv" value="tw"> จีนกลางแบบไต้หวัน (繁體中文)</label>
+    <label class="radio"><input type="radio" name="zhv" value="hk"> จีนกวางตุ้ง (粵語) — ฮ่องกง</label>
+    <p class="small">ประโยคสำเร็จรูปเป็นภาษาจีนกลาง (简体)</p>
+
+    <h3>แก้ปัญหา</h3>
+    <details id="helpVoice">
+      <summary>ไม่มีเสียงพูดออกมา</summary>
+      <div class="in">
+        <p>เปิดเสียงมือถือให้ดังก่อน (ไม่ใช่โหมดเงียบ) แล้วกด “ทดสอบเสียง” ด้านบน ถ้ายังเงียบ ให้ติดตั้งเสียงภาษาจีนและภาษาไทยในเครื่อง:</p>
+        <p><b>Android:</b></p>
+        <ol><li>เปิด <b>ตั้งค่า</b> ของมือถือ แล้วค้นหาคำว่า <b>“ข้อความเป็นเสียง”</b> หรือ <b>“Text-to-speech”</b></li><li>เลือกเครื่องมือ <b>Google</b> (บริการเสียงพูดของ Google)</li><li>กดรูปเฟือง → <b>ติดตั้งข้อมูลเสียง</b> → ดาวน์โหลด <b>จีน</b> และ <b>ไทย</b></li></ol>
+        <p><b>iPhone:</b></p>
+        <ol><li><b>ตั้งค่า</b> → <b>การช่วยการเข้าถึง</b> → <b>เนื้อหาที่พูด</b> → <b>เสียง</b></li><li>เลือก <b>จีน</b> และ <b>ไทย</b> แล้วดาวน์โหลดเสียง</li></ol>
+      </div>
+    </details>
+    <details id="helpMic">
+      <summary>กดไมค์แล้วไม่ฟัง</summary>
+      <div class="in">
+        <p>ครั้งแรกที่กดไมค์ เครื่องจะถามสิทธิ์ ให้กด <b>“อนุญาต”</b></p>
+        <p><b>ถ้าเคยกดไม่อนุญาต:</b> Android ให้แตะรูปแม่กุญแจหน้าลิงก์ใน Chrome → สิทธิ์ → ไมโครโฟน → อนุญาต / iPhone ให้ไปที่ ตั้งค่า → Safari → ไมโครโฟน → อนุญาต</p>
+        <p>แนะนำให้ใช้ <b>Chrome</b> บน Android และ <b>Safari</b> บน iPhone ถ้าเครื่องใช้ไมค์ในแอปไม่ได้ ให้แตะช่องพิมพ์ แล้วกด <b>รูปไมค์บนแป้นพิมพ์</b> พูดแทน จากนั้นกด “แปล”</p>
+      </div>
+    </details>
+    <details id="helpLine">
+      <summary>เปิดจาก LINE แล้วใช้ไม่ได้</summary>
+      <div class="in">
+        <p>ลิงก์ที่เปิดในแอป LINE หรือ Facebook จะใช้ไมค์และติดตั้งไม่ได้ ให้แตะปุ่ม <b>⋮</b> หรือ <b>···</b> มุมจอ แล้วเลือก <b>“เปิดในเบราว์เซอร์”</b> จากนั้นติดตั้งไว้บนหน้าจอหลัก ครั้งต่อไปเปิดจากไอคอน “ล่ามจีน” ได้เลย</p>
+      </div>
+    </details>
+
+    <h3>การแปล</h3>
+    <p>ประโยคสำเร็จรูปและประโยคที่เคยแปลแล้วใช้ได้แม้ไม่มีเน็ต ประโยคใหม่จะส่งไปแปลกับบริการแปลฟรี MyMemory ซึ่งแปลได้วันละประมาณ 5,000 ตัวอักษร</p>
+    <p class="small">ถ้าแปลบ่อยจนโควตาหมด ใส่อีเมลด้านล่างเพื่อเพิ่มเป็นวันละ 50,000 ตัวอักษร (ไม่ต้องสมัคร อีเมลจะถูกส่งไปกับคำขอแปลเท่านั้น)</p>
+    <input type="email" id="email" placeholder="อีเมล (ไม่ใส่ก็ได้)" autocomplete="email" inputmode="email">
+
+    <h3>ข้อมูลในเครื่อง</h3>
+    <button class="wide danger" id="clearLog">ลบประวัติการคุยทั้งหมด</button>
+    <p class="small" id="ver"></p>
+  </div>
+</div>
+
+<script src="phrases.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

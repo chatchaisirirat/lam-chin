@@ -1,0 +1,20 @@
+{
+  "name": "ล่ามจีน — แปลไทย⇄จีนด้วยเสียง",
+  "short_name": "ล่ามจีน",
+  "description": "พูดไทยแล้วแอปพูดเป็นภาษาจีน ฟังภาษาจีนแล้วแปลเป็นไทย พร้อมประโยคสำเร็จรูปสำหรับพี่เลี้ยงเด็ก",
+  "lang": "th",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#c8381f",
+  "categories": ["education", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
